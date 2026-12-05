@@ -9,10 +9,8 @@ and "passed" checks and highlights use the same lemon (see `src/styles/tokens.cs
 The hero features Aseel's animated 3D-style character at her desk. The frames come from a motion video
 (background removed, one shared crop) in `public/character/gNNN.webp` and are drawn on a canvas, so that:
 
-- the intro plays once with the headphones on (she looks right, left and to the front);
-- then her head follows the cursor (or touch) with the headphones on. The pointer position walks a path of
+- she starts still, facing front, with the headphones on, and only moves when the pointer does: her head follows the cursor (or touch) with the headphones on. The pointer position walks a path of
   consecutive video frames, smoothed by critically damped springs, so the turn looks like the video itself;
-- she glances around on her own when the pointer is still;
 - only when the visitor clicks in the hero does she take the headphones off (once) and wave hi; later clicks
   make her wave again.
 
@@ -111,7 +109,7 @@ Data flows one way: `models → services → hooks → pages → components`.
 
 Automated in a headless Chrome (Playwright) against the production build:
 
-- Intro plays once with headphones on; her head follows the pointer smoothly; a click in the hero takes the headphones off once and she waves; no automatic removal, no hover wave.
+- Starts still with headphones on; her head follows the pointer smoothly; a click in the hero takes the headphones off once and she waves; no automatic removal, no hover wave.
 - Every nav link, "Explore my work", "Contact me", and the mobile menu scroll to the right section; active nav item follows scroll.
 - Experience cards expand, skills tabs switch, About tiles reveal companies / university / certification on hover.
 - The CV card opens the CV viewer, Escape closes it, and the PDF download link is present.

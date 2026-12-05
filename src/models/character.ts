@@ -30,15 +30,12 @@ export const LOOK_PATH: { id: FrameId; x: number }[] = [
   ...RIGHT.map((n, i) => ({ id: `g${String(n).padStart(3, '0')}`, x: RIGHT_X[i] })),
 ]
 
-/** On load: headphones on, she looks right, left and back to the front (then follows the pointer). */
-export const INTRO_FRAMES: FrameId[] = range('g', 1, 39)
-
 /** On the first click: she takes the headphones off and waves hi. */
 export const REMOVE_FRAMES: FrameId[] = range('g', 58, 124)
 
 /** Later clicks: she waves hi again. */
 export const WAVE_FRAMES: FrameId[] = range('g', 79, 124)
 
-export const ALL_FRAMES: FrameId[] = [...new Set([...INTRO_FRAMES, ...REMOVE_FRAMES])]
+export const ALL_FRAMES: FrameId[] = [...new Set([...LOOK_PATH.map((p) => p.id), ...REMOVE_FRAMES])]
 
 export const frameSrc = (id: FrameId) => `${import.meta.env.BASE_URL}character/${id}.webp`

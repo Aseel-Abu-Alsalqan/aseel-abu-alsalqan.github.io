@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react'
 import {
   ALL_FRAMES,
   CHARACTER,
-  INTRO_FRAMES,
   LOOK_PATH,
   REMOVE_FRAMES,
   WAVE_FRAMES,
@@ -19,7 +18,7 @@ interface CharacterVideoProps {
 }
 
 /**
- * intro   headphones on, she looks right, left and to the front (plays once)
+ * intro   still, facing front, while the frames load
  * listen  headphones on, her head follows the pointer
  * remove  first click: she takes the headphones off and waves hi (once)
  * wave    later clicks: she waves hi again
@@ -36,6 +35,7 @@ interface Clip {
 const FRAME_MS = 1000 / CHARACTER.fps
 /** cross-fade between clips */
 const BLEND_MS = 240
+const START_FRAME = 'g016'
 const LAST_FRAME = REMOVE_FRAMES[REMOVE_FRAMES.length - 1]
 
 /**
@@ -47,10 +47,10 @@ export default function CharacterVideo({ lookX, greet }: CharacterVideoProps) {
   const reduce = useReducedMotion()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const images = useRef(new Map<FrameId, HTMLImageElement>())
-  const mode = useRef<Mode>(reduce ? 'listen' : 'intro')
+  const mode = useRef<Mode>('intro')
   const clip = useRef<Clip | null>(null)
   /** last frame drawn and when the current clip / mode started, for cross-fades */
-  const last = useRef<{ frame: FrameId; at: number }>({ frame: INTRO_FRAMES[0], at: 0 })
+  const last = useRef<{ frame: FrameId; at: number }>({ frame: START_FRAME, at: 0 })
 
   const play = (m: Mode, frames: FrameId[], onEnd: () => void, delay = 0) => {
     mode.current = m
@@ -78,11 +78,10 @@ export default function CharacterVideo({ lookX, greet }: CharacterVideoProps) {
       images.current.set(id, img)
       loads.set(id, img.decode().catch(() => undefined))
     }
-    if (!reduce) {
-      Promise.all(INTRO_FRAMES.map((id) => loads.get(id))).then(() => {
-        if (!cancelled && mode.current === 'intro') play('intro', INTRO_FRAMES, () => enter('listen'), 500)
-      })
-    }
+    // she starts still, facing front; she only moves when the pointer does
+    Promise.all(LOOK_PATH.map((p) => loads.get(p.id))).then(() => {
+      if (!cancelled && mode.current === 'intro') enter('listen')
+    })
     return () => {
       cancelled = true
     }
@@ -157,7 +156,7 @@ export default function CharacterVideo({ lookX, greet }: CharacterVideoProps) {
         frame = LAST_FRAME
         draw(frame, fade)
       } else {
-        frame = INTRO_FRAMES[0]
+        frame = START_FRAME
         draw(frame)
       }
 
