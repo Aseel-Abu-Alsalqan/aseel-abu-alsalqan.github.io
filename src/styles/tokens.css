@@ -1,0 +1,15 @@
+/* Design tokens: colours and type families, exposed to Tailwind as utilities (bg-paper, text-pink, font-display…). */
+@theme {
+  --color-paper: #fcf8f9;      /* page ground: soft blush white */
+  --color-surface: #ffffff;    /* cards */
+  --color-blush: #f7ecef;      /* tinted bands, chips */
+  --color-ink: #1d1519;        /* primary text: near-black with a plum hint */
+  --color-muted: #1d1519;      /* body / secondary text: black, same as ink */
+  --color-rose: #d08497;       /* display rose: big headings, the surname */
+  --color-pink: #b5577a;       /* text-safe rose for links, labels, buttons */
+  --color-pink-deep: #94405f;
+  --color-pink-soft: #f2d9e0;  /* soft rose fills: pressed, selected, badges */
+  --color-line: rgb(51 37 44 / 0.1);
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}

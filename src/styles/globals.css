@@ -1,0 +1,103 @@
+/*
+  VOICE   confident, warm, precise: a senior QA engineer's personal studio.
+  IDEA    a calm, editorial studio page: soft blush white, plum ink, dusty rose accents.
+  PICTURE Aseel's animated 3D character at her desk, head turning toward the visitor.
+  COLOUR  blush-white ground, deep plum ink, dusty rose (display) and text-safe rose; soft rose for pressed / selected.
+  TYPE    Playfair Display serif for the name and headings + Manrope body; small tracked capitals for labels.
+*/
+@import "tailwindcss";
+
+@import "./tokens.css";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+    color-scheme: light;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  * { min-width: 0; }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    overflow-x: clip;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  ::selection { background: var(--color-pink-soft); color: var(--color-ink); }
+  :focus-visible {
+    outline: 2px solid var(--color-pink);
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+}
+
+/* Reusable utilities (Tailwind v4 @utility so they can be composed and @apply'd) */
+@utility container-x {
+  @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8;
+}
+@utility section {
+  @apply relative py-20 sm:py-28;
+}
+@utility card {
+  @apply relative rounded-3xl border border-line bg-surface shadow-[0_1px_2px_rgba(51,37,44,.04)] transition-shadow hover:shadow-[0_18px_40px_-18px_rgba(181,87,122,.28)];
+}
+@utility chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border border-pink/15 bg-white/70 px-3 py-1 text-[13px] text-ink whitespace-nowrap;
+}
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-semibold transition-[background-color,color,border-color,transform] active:scale-[0.97] active:bg-pink-soft active:text-pink-deep active:border-pink-soft;
+}
+@utility btn-primary {
+  @apply btn bg-pink text-white shadow-[0_10px_24px_-12px_rgba(181,87,122,.7)] hover:bg-pink-deep;
+}
+@utility btn-ghost {
+  @apply btn border border-ink/15 text-ink hover:border-pink hover:text-pink;
+}
+
+/* blush-white ground with a soft rose and lilac glow, like a studio backdrop */
+.bg-atmosphere {
+  background:
+    radial-gradient(820px 600px at 78% 32%, rgb(208 132 151 / 0.16), transparent 62%),
+    radial-gradient(520px 380px at 4% 80%, rgb(186 168 214 / 0.14), transparent 65%),
+    linear-gradient(180deg, #fdfafb 0%, var(--color-paper) 100%);
+}
+.dot-grid {
+  background-image: radial-gradient(rgb(51 37 44 / 0.06) 1px, transparent 1.2px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse at 70% 45%, #000 25%, transparent 72%);
+}
+
+/* small tracked capitals for labels and the hero subtitle */
+.eyebrow {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+/* any pressed button turns soft rose */
+button:not(:disabled):not(.no-press):active,
+[role="tab"]:active {
+  background-color: var(--color-pink-soft) !important;
+  color: var(--color-pink-deep) !important;
+  border-color: var(--color-pink-soft) !important;
+}
+
+/* spotlight that follows the pointer on cards (set via --mx / --my) */
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgb(181 87 122 / 0.07), transparent 60%);
+}
+.spotlight:hover::before { opacity: 1; }
+
+section[tabindex="-1"]:focus { outline: none; }
