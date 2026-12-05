@@ -45,7 +45,7 @@
   @apply relative rounded-3xl border border-line bg-surface shadow-[0_1px_2px_rgba(51,37,44,.04)] transition-shadow hover:shadow-[0_18px_40px_-18px_rgba(181,87,122,.28)];
 }
 @utility chip {
-  @apply inline-flex items-center gap-1.5 rounded-full border border-pink/15 bg-white/70 px-3 py-1 text-[13px] text-ink whitespace-nowrap;
+  @apply inline-flex items-center gap-1.5 rounded-full border border-pink-soft bg-pink-soft px-3 py-1 text-[13px] font-semibold text-pink-deep whitespace-nowrap;
 }
 @utility btn {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-semibold transition-[background-color,color,border-color,transform] active:scale-[0.97] active:bg-pink-soft active:text-pink-deep active:border-pink-soft;
