@@ -4,83 +4,67 @@ import {
   ALL_FRAMES,
   CHARACTER,
   INTRO_FRAMES,
-  LISTEN_LOOK_FRAMES,
-  LISTEN_MS,
-  LOOK_FRAMES,
+  LOOK_PATH,
   REMOVE_FRAMES,
-  WAVE_IN_FRAMES,
-  WAVE_LOOP_FRAMES,
-  WAVE_OUT_FRAMES,
+  WAVE_FRAMES,
   frameSrc,
   type FrameId,
 } from '../../models/character'
-import type { Mood } from '../../models/types'
 
 interface CharacterVideoProps {
-  mood: Mood
   /** normalised, spring-smoothed look direction, -1..1 */
   lookX: MotionValue<number>
+  /** goes up by one on every click in the hero */
+  greet: number
 }
 
 /**
  * intro   headphones on, she looks right, left and to the front (plays once)
  * listen  headphones on, her head follows the pointer
- * remove  she takes the headphones off and waves hi (plays once)
- * follow  headphones off, her head follows the pointer
- * wave    waving hi on hover / click (after the headphones are off)
+ * remove  first click: she takes the headphones off and waves hi (once)
+ * wave    later clicks: she waves hi again
+ * done    headphones off, resting after saying hi
  */
-type Mode = 'intro' | 'listen' | 'remove' | 'follow' | 'wave'
+type Mode = 'intro' | 'listen' | 'remove' | 'wave' | 'done'
 
 interface Clip {
   frames: FrameId[]
   start: number
-  /** after the clip: loop these frames while the visitor still hovers */
-  loop?: FrameId[]
   onEnd: () => void
 }
 
 const FRAME_MS = 1000 / CHARACTER.fps
-/** cross-fade between clips and head-turn frames */
+/** cross-fade between clips */
 const BLEND_MS = 240
+const LAST_FRAME = REMOVE_FRAMES[REMOVE_FRAMES.length - 1]
 
 /**
- * Aseel's animated character, drawn frame by frame on a canvas. On load she wears her headphones,
- * looks around and follows the pointer; when the visitor interacts (or after a few seconds) she takes
- * them off once and waves hi; from then on her head follows the pointer and she waves on hover or click.
+ * Aseel's animated character, drawn frame by frame on a canvas. She wears her headphones and her head
+ * follows the pointer along the video's own head-turn frames; when the visitor clicks she takes them off
+ * (once) and waves hi.
  */
-export default function CharacterVideo({ mood, lookX }: CharacterVideoProps) {
+export default function CharacterVideo({ lookX, greet }: CharacterVideoProps) {
   const reduce = useReducedMotion()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const images = useRef(new Map<FrameId, HTMLImageElement>())
-  const mode = useRef<Mode>(reduce ? 'follow' : 'intro')
+  const mode = useRef<Mode>(reduce ? 'listen' : 'intro')
   const clip = useRef<Clip | null>(null)
   /** last frame drawn and when the current clip / mode started, for cross-fades */
   const last = useRef<{ frame: FrameId; at: number }>({ frame: INTRO_FRAMES[0], at: 0 })
-  const listenTimer = useRef(0)
-  const moodRef = useRef(mood)
-  moodRef.current = mood
 
-  /** start a clip, cross-fading from whatever is on screen */
-  const play = (m: Mode, c: Omit<Clip, 'start'>, delay = 0) => {
+  const play = (m: Mode, frames: FrameId[], onEnd: () => void, delay = 0) => {
     mode.current = m
-    clip.current = { ...c, start: performance.now() + delay }
+    clip.current = { frames, onEnd, start: performance.now() + delay }
     last.current.at = performance.now()
   }
-  const enter = (m: 'listen' | 'follow') => {
+  const enter = (m: Mode) => {
     mode.current = m
     clip.current = null
     last.current.at = performance.now()
   }
-  const removeHeadphones = () => {
-    window.clearTimeout(listenTimer.current)
-    if (mode.current === 'listen') play('remove', { frames: REMOVE_FRAMES, onEnd: () => enter('follow') })
-  }
-  const listen = () => {
-    enter('listen')
-    listenTimer.current = window.setTimeout(removeHeadphones, LISTEN_MS)
-  }
 
-  const tiltY = useTransform(lookX, (v) => v * 4)
+  // the whole figure leans a little toward the pointer
+  const tiltY = useTransform(lookX, (v) => v * 3)
   const shadowX = useTransform(lookX, (v) => v * -10)
 
   // preload every frame; the intro starts once its frames are decoded, so none are skipped
@@ -95,24 +79,23 @@ export default function CharacterVideo({ mood, lookX }: CharacterVideoProps) {
       loads.set(id, img.decode().catch(() => undefined))
     }
     if (!reduce) {
-      Promise.all([...INTRO_FRAMES, ...LISTEN_LOOK_FRAMES].map((id) => loads.get(id))).then(() => {
-        if (!cancelled && mode.current === 'intro') play('intro', { frames: INTRO_FRAMES, onEnd: listen }, 500)
+      Promise.all(INTRO_FRAMES.map((id) => loads.get(id))).then(() => {
+        if (!cancelled && mode.current === 'intro') play('intro', INTRO_FRAMES, () => enter('listen'), 500)
       })
     }
     return () => {
       cancelled = true
-      window.clearTimeout(listenTimer.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // visitor interaction (hover a call-to-action, click her, come back to the hero)
+  // a click: the first one takes the headphones off and says hi, later ones say hi again
   useEffect(() => {
-    if (reduce || (mood !== 'wave' && mood !== 'happy')) return
-    if (mode.current === 'listen') removeHeadphones()
-    else if (mode.current === 'follow') play('wave', { frames: WAVE_IN_FRAMES, loop: WAVE_LOOP_FRAMES, onEnd: () => enter('follow') })
+    if (!greet || reduce) return
+    if (mode.current === 'listen' || mode.current === 'intro') play('remove', REMOVE_FRAMES, () => enter('done'))
+    else if (mode.current === 'done') play('wave', WAVE_FRAMES, () => enter('done'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mood, reduce])
+  }, [greet, reduce])
 
   // draw loop
   useEffect(() => {
@@ -139,15 +122,17 @@ export default function CharacterVideo({ mood, lookX }: CharacterVideoProps) {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
     }
 
-    /** head-turn frame for the pointer, blended between the two nearest */
-    const look = (frames: FrameId[], alpha: number) => {
-      const pos = ((Math.max(-1, Math.min(1, lookX.get())) + 1) / 2) * (frames.length - 1)
-      const a = Math.floor(pos)
-      const b = Math.min(frames.length - 1, a + 1)
-      const t = pos - a
-      draw(frames[a], alpha)
-      if (t > 0.02) draw(frames[b], alpha * t)
-      return frames[t > 0.5 ? b : a]
+    /** head-turn frame for the pointer: walk the path, blending only neighbouring video frames */
+    const look = (alpha: number) => {
+      const x = Math.max(-1, Math.min(1, lookX.get()))
+      let i = 0
+      while (i < LOOK_PATH.length - 2 && LOOK_PATH[i + 1].x < x) i++
+      const a = LOOK_PATH[i]
+      const b = LOOK_PATH[i + 1]
+      const t = Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x || 1)))
+      draw(a.id, alpha)
+      if (t > 0.02) draw(b.id, alpha * t)
+      return t > 0.5 ? b.id : a.id
     }
 
     const tick = (now: number) => {
@@ -160,23 +145,17 @@ export default function CharacterVideo({ mood, lookX }: CharacterVideoProps) {
       if (c) {
         const i = Math.max(0, Math.floor((now - c.start) / FRAME_MS))
         if (i < c.frames.length) frame = c.frames[i]
-        else if (c.loop) {
-          // keep waving while hovered; once the hover ends, lower the hand
-          const stillHovering = moodRef.current === 'happy' || moodRef.current === 'wave'
-          clip.current = stillHovering
-            ? { frames: c.loop, start: now, loop: c.loop, onEnd: c.onEnd }
-            : { frames: WAVE_OUT_FRAMES, start: now, onEnd: c.onEnd }
-          frame = clip.current.frames[0]
-        } else {
+        else {
           frame = c.frames[c.frames.length - 1]
           clip.current = null
           c.onEnd()
         }
         draw(frame, fade)
       } else if (mode.current === 'listen') {
-        frame = look(LISTEN_LOOK_FRAMES, fade)
-      } else if (mode.current === 'follow') {
-        frame = look(LOOK_FRAMES, fade)
+        frame = look(fade)
+      } else if (mode.current === 'done') {
+        frame = LAST_FRAME
+        draw(frame, fade)
       } else {
         frame = INTRO_FRAMES[0]
         draw(frame)

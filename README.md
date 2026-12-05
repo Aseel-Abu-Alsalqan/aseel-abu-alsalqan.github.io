@@ -7,16 +7,14 @@ The look is a clean white page with black and pink type; anything you press or s
 and "passed" checks and highlights use the same lemon (see `src/styles/tokens.css`).
 
 The hero features Aseel's animated 3D-style character at her desk. The frames come from a motion video
-(background removed, one shared crop) in `public/character/fNNN.webp` and are drawn on a canvas, so that:
+(background removed, one shared crop) in `public/character/gNNN.webp` and are drawn on a canvas, so that:
 
-- the intro plays once with the headphones on (she looks right, left and to the front), then she keeps them on
-  and her head follows the mouse;
-- she takes the headphones off once and waves hi when the visitor hovers a button, clicks her, or after about
-  5 seconds (a glitch in the source video is cut), then follows the mouse without them;
-- her head and eyes turn toward the cursor (or touch): the pointer position picks, and blends, the two nearest
-  head-turn frames, smoothed by critically damped springs so there is no jitter;
-- she waves when you hover "Explore my work" / "Contact me" (and keeps waving while you stay), or when you click her;
-- she glances around on her own when the pointer is still. The headphones come off only once.
+- the intro plays once with the headphones on (she looks right, left and to the front);
+- then her head follows the cursor (or touch) with the headphones on. The pointer position walks a path of
+  consecutive video frames, smoothed by critically damped springs, so the turn looks like the video itself;
+- she glances around on her own when the pointer is still;
+- only when the visitor clicks in the hero does she take the headphones off (once) and wave hi; later clicks
+  make her wave again.
 
 Frame lists (intro, wave, head-turn order) live in `src/models/character.ts`.
 
@@ -113,7 +111,7 @@ Data flows one way: `models → services → hooks → pages → components`.
 
 Automated in a headless Chrome (Playwright) against the production build:
 
-- Intro plays once with headphones on; she follows the pointer with them on, takes them off once (on interaction or after ~5s), waves, then follows; head and eyes follow the pointer left and right; she waves on CTA hover and click; no speech bubble.
+- Intro plays once with headphones on; her head follows the pointer smoothly; a click in the hero takes the headphones off once and she waves; no automatic removal, no hover wave.
 - Every nav link, "Explore my work", "Contact me", and the mobile menu scroll to the right section; active nav item follows scroll.
 - Experience cards expand, skills tabs switch, About tiles reveal companies / university / certification on hover.
 - The CV card opens the CV viewer, Escape closes it, and the PDF download link is present.

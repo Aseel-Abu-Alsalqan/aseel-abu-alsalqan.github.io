@@ -9,13 +9,12 @@ import { useMood } from './useMood'
 const VIEWBOX = { width: CHARACTER.width, height: CHARACTER.height }
 const FACE = CHARACTER.face
 
-const WAVE_MS = 2400
 /** no pointer for this long: she glances around on her own */
 const LOOK_AROUND_AFTER_MS = 4000
 
 export function useCharacterTracking(stageRef: RefObject<HTMLElement | null>) {
   const reduce = useReducedMotion()
-  const { mood, react } = useMood()
+  const { mood } = useMood()
   const moodRef = useRef(mood)
   moodRef.current = mood
 
@@ -25,7 +24,6 @@ export function useCharacterTracking(stageRef: RefObject<HTMLElement | null>) {
   const lookX = useSpring(rawX, { stiffness: 70, damping: 20, mass: 0.8, restDelta: 0.0005 })
   const lookY = useSpring(rawY, { stiffness: 70, damping: 20, mass: 0.8, restDelta: 0.0005 })
   const lastMove = useRef(Date.now())
-  const insideHero = useRef(true)
 
   const track = useCallback(
     (x: number, y: number) => {
@@ -36,14 +34,8 @@ export function useCharacterTracking(stageRef: RefObject<HTMLElement | null>) {
       const gaze = gazeVector({ x, y }, face, Math.max(380, rect.width))
       rawX.set(gaze.x)
       rawY.set(gaze.y)
-
-      // pointer arrives in the hero from elsewhere: she waves hi
-      const hero = el.closest('section')?.getBoundingClientRect()
-      const inside = !!hero && y >= hero.top && y <= hero.bottom && x >= hero.left && x <= hero.right
-      if (inside && !insideHero.current && moodRef.current === 'idle') react('wave', WAVE_MS)
-      insideHero.current = inside
     },
-    [stageRef, rawX, rawY, react],
+    [stageRef, rawX, rawY],
   )
 
   useEffect(() => {
@@ -59,7 +51,7 @@ export function useCharacterTracking(stageRef: RefObject<HTMLElement | null>) {
     }
   }, [track])
 
-  // idle life: she glances around on her own (the headphones come off only once, in the intro)
+  // idle life: she glances around on her own 
   useEffect(() => {
     if (reduce) return
     const id = window.setInterval(() => {
@@ -71,13 +63,7 @@ export function useCharacterTracking(stageRef: RefObject<HTMLElement | null>) {
       }
     }, 2400)
     return () => window.clearInterval(id)
-  }, [reduce, rawX, rawY, react])
+  }, [reduce, rawX, rawY])
 
-  /** Click / tap on the character: she waves hi. */
-  const wave = useCallback(() => {
-    lastMove.current = Date.now()
-    react('wave', WAVE_MS)
-  }, [react])
-
-  return { mood, lookX, lookY, wave }
+  return { mood, lookX, lookY }
 }
