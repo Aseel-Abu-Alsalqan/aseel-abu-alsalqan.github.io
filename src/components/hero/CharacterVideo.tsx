@@ -63,8 +63,6 @@ export default function CharacterVideo({ lookX, greet }: CharacterVideoProps) {
     last.current.at = performance.now()
   }
 
-  // the whole figure leans a little toward the pointer
-  const tiltY = useTransform(lookX, (v) => v * 3)
   const shadowX = useTransform(lookX, (v) => v * -10)
 
   // preload every frame; the intro starts once its frames are decoded, so none are skipped
@@ -118,20 +116,21 @@ export default function CharacterVideo({ lookX, greet }: CharacterVideoProps) {
       const img = images.current.get(id)
       if (!img || !img.complete || !img.naturalWidth) return
       ctx.globalAlpha = alpha
+      ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
     }
 
-    /** head-turn frame for the pointer: walk the path, blending only neighbouring video frames */
+    /**
+     * head-turn frame for the pointer: the nearest frame on the path, never two frames blended
+     * (blending two head positions looks blurry). The path's frames are consecutive video frames,
+     * so stepping along them plays like the video itself.
+     */
     const look = (alpha: number) => {
       const x = Math.max(-1, Math.min(1, lookX.get()))
-      let i = 0
-      while (i < LOOK_PATH.length - 2 && LOOK_PATH[i + 1].x < x) i++
-      const a = LOOK_PATH[i]
-      const b = LOOK_PATH[i + 1]
-      const t = Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x || 1)))
-      draw(a.id, alpha)
-      if (t > 0.02) draw(b.id, alpha * t)
-      return t > 0.5 ? b.id : a.id
+      let best = LOOK_PATH[0]
+      for (const p of LOOK_PATH) if (Math.abs(p.x - x) < Math.abs(best.x - x)) best = p
+      draw(best.id, alpha)
+      return best.id
     }
 
     const tick = (now: number) => {
@@ -174,16 +173,14 @@ export default function CharacterVideo({ lookX, greet }: CharacterVideoProps) {
   }, [lookX])
 
   return (
-    <div className="relative h-full w-full select-none" style={{ perspective: 1200 }} aria-hidden="true">
+    <div className="relative h-full w-full select-none" aria-hidden="true">
       {/* desk */}
       <div className="absolute inset-x-[2%] bottom-[-2.5%] h-[5.5%] rounded-[10px] bg-gradient-to-b from-[#f6f3f1] to-[#ebe6e3] shadow-[0_18px_30px_-18px_rgba(60,30,50,.35)]" />
       <motion.div
         style={{ x: shadowX }}
         className="absolute inset-x-[14%] bottom-[-1%] h-[5%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(60,30,50,.14),transparent)]"
       />
-      <motion.div className="absolute inset-0" style={{ rotateY: tiltY }}>
-        <canvas ref={canvasRef} data-character="" className="absolute inset-0 h-full w-full" />
-      </motion.div>
+      <canvas ref={canvasRef} data-character="" className="absolute inset-0 h-full w-full" />
     </div>
   )
 }
